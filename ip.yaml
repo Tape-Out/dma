@@ -1,12 +1,12 @@
 name: dma
 version: 0.1.0
-spec: '0.1'
+spec: '0.3'
 kind: ip
 lang: bsv
 identity:
   slug: dma-tapeout-bsv
   display_name: DMA controller
-  summary: DMA with scatter gather as a feature.
+  summary: Multi-channel DMA controller with scatter-gather linked lists, fixed-address burst, and peripheral DREQ handshaking.
   category: peripheral
   subcategories:
   - dma
@@ -30,11 +30,19 @@ params:
     range:
     - 1
     - 8
+features:
+  sg:
+    type: bool
+    default: false
+  fixedAddr:
+    type: bool
+    default: false
+  periphReq:
+    type: bool
+    default: false
 test:
-  # 同 hart：搬运一路顶着请求等响应，不看 ready
   deadread:
   - rdy
-
 emit:
 - kind: bsv
   package: Dma
@@ -48,44 +56,14 @@ emit:
     targs:
     - 32
     - 32
+  - name: dreq
+    type: DmaDreqPins
+    targs:
+    - channels
+    when:
+      periphReq: true
 - kind: verilog-flat
   bus: apb4
 deps:
   hwcore: ^0.1
   amba: ^0.1
-area:
-  base:
-    points:
-      '1': 3190.32
-      '2': 4509.4
-      '4': 7123.48
-      '8': 12066.32
-    per: channels
-  margin: 0.0186
-  model: points-additive
-  error:
-    bound: 0.011
-    sign: over
-    note: parameter curves stored as measured points, features added on top, 
-      then lifted by 0.0186 so that no untested combination predicts under; the 
-      worst came in 1.36 percent under before the lift
-  measured:
-  - at:
-      channels: 1
-    um2: 3190.32
-  - at:
-      channels: 2
-    um2: 4509.4
-  - at:
-      channels: 4
-    um2: 7123.48
-  - at:
-      channels: 8
-    um2: 12066.32
-  corner:
-    tool: ecc
-    pdk: ics55
-    freq_mhz: 100
-    measured: '2026-09-14'
-    toolchain: bsc 2026.01 · yosys 0.68+195 · ecc 0.1.0a11
-    gen_digest: sha256:f00a61aa93ccf480

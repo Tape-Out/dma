@@ -10,32 +10,65 @@ regs:
     fields:
       - { name: en,  bits: "0:0", sw: rw, hw: r, reset: 0 }
       - { name: rst, bits: "1:1", sw: rw, hw: r, reset: 0 }
+  - name: arch_id
+    offset: 0x0F4
+    desc: architecture identifier
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+  - name: cap
+    offset: 0x0F8
+    desc: hardware capability mask
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+  - name: version
+    offset: 0x0FC
+    desc: IP version
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
   - name: src
     offset: 0x100
     desc: source address per channel
     array: { count: channels, stride: 16 }
-    fields: [ { name: val, width: 32, sw: rw, hw: r, reset: 0 } ]
+    fields: [ { name: val, width: 32, sw: rw, hw: rw, reset: 0 } ]
   - name: dst
     offset: 0x104
     desc: destination address per channel
     array: { count: channels, stride: 16 }
-    fields: [ { name: val, width: 32, sw: rw, hw: r, reset: 0 } ]
+    fields: [ { name: val, width: 32, sw: rw, hw: rw, reset: 0 } ]
   - name: len
     offset: 0x108
     desc: byte count per channel
     array: { count: channels, stride: 16 }
-    # 硬件也要写：搬完把它清零。挑通道的条件就是「不为零」，
-    # 没人清的话同一个描述符会被反复执行。
     fields: [ { name: val, width: 24, sw: rw, hw: rw, reset: 0 } ]
+  - name: ch_cfg
+    offset: 0x10C
+    desc: per-channel transfer configuration
+    array: { count: channels, stride: 16 }
+    fields:
+      - { name: src_fixed, bits: "0:0", sw: rw, hw: r, reset: 0, feature: fixedAddr }
+      - { name: dst_fixed, bits: "1:1", sw: rw, hw: r, reset: 0, feature: fixedAddr }
+      - { name: dreq_en,   bits: "2:2", sw: rw, hw: r, reset: 0, feature: periphReq }
+      - { name: sg_en,     bits: "3:3", sw: rw, hw: r, reset: 0, feature: sg }
+  - name: next_desc
+    offset: 0x200
+    desc: next scatter-gather descriptor address per channel
+    feature: sg
+    array: { count: channels, stride: 4 }
+    fields: [ { name: val, width: 32, sw: rw, hw: rw, reset: 0 } ]
   - name: ista
     offset: 0x400
     desc: done status, write one to clear
     fields:
       - { name: val, width: 8, sw: rw, onwrite: woclr, hw: r, hwset: true, stickybit: true, reset: 0 }
-  # 出错单独报，与 ista 同形、写一清零：访存回错，或源、目的不是字对齐。
-  # 原来访存出错被整个忽略，搬到不存在的地址软件看到的是「正常完成」
   - name: esta
     offset: 0x404
     desc: error status, write one to clear
     fields:
       - { name: val, width: 8, sw: rw, onwrite: woclr, hw: r, hwset: true, stickybit: true, reset: 0 }
+  - name: irq_en
+    offset: 0x408
+    desc: channel interrupt enable mask
+    fields:
+      - { name: val, width: 8, sw: rw, hw: r, reset: 0xFF }
+  - name: irq_set
+    offset: 0x40C
+    desc: write one to inject channel done interrupt
+    fields:
+      - { name: val, width: 8, sw: w, hw: na, swmod: true, wrdata: true, reset: 0 }
